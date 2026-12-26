@@ -1,5 +1,5 @@
 <h1 align="center">
-<img src="dev/logo.png" width="50"><span style="color: #e67e22; font-size: 1.6em; font-weight: 300; vertical-align: 0.2em;"> NumPES</span>
+<img src="dev/logo.png" width="300">
 </h1>
 
 <!-- TODO: Maybe add a 'coverage' badge -->
