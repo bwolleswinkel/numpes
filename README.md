@@ -1,4 +1,6 @@
-# NumPES
+<h1 align="center">
+<img src="dev/logo.png" width="50"><span style="color: #e67e22; font-size: 1.6em; font-weight: 300; vertical-align: 0.2em;"> NumPES</span>
+</h1>
 
 <!-- TODO: Maybe add a 'coverage' badge -->
 [![PyPI version](https://img.shields.io/pypi/v/numpes?color=blue)](https://pypi.org/project/numpes/)
