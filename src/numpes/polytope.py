@@ -104,7 +104,7 @@ class Polytope:
         self._vrepr: tuple[NDArray, NDArray] | None = None
         self._hrepr: tuple[NDArray, NDArray] | None = None
         self._is_empty: bool | None = None
-        self._is_degen: bool | None = None
+        self._is_degen: bool | None = None  # FIXME: This should just be an inferred property from _is_full_dim and _is_bounded, right?
         self._is_bounded: bool | None = None
         self._is_full_dim: bool | None = None
         self._is_pointed: bool | None = None
@@ -814,6 +814,7 @@ class Polytope:
         return self.copy(deepcopy=True, memo=memo)
 
     def __matmul__(self, M: NDArray) -> Self:
+        """Matrix multiplication with a matrix `M`. See method `Polytope.mat_mul()` for more details."""
         if not isinstance(M, np.ndarray):
             raise TypeError(f"Matrix multiplication is only defined with a NumPy array, but received object of type '{type(M).__name__}'")
         raise InvalidOperationError("Right-hand matrix multiplication is not defined for polytopes. Only left-hand matrix multiplication is allowed by reversing the order of operands (i.e., use 'M @ poly' instead of 'poly @ M').")
@@ -832,34 +833,35 @@ class Polytope:
     def __iadd__(self, other: Polytope | ArrayLike) -> Self:
         """Compute the Minkoswski sum between another polytope, or between a subspace/affine subset, performing the operation in place. See method `Polytope.mink_sum()` for further documentation."""
         if not isinstance(other, Polytope):
-            other = np.atleast_1d(other)
-            raise NotImplementedError("Translation with a vector is not yet implemented.")
+            return self.translate(other, in_place=True)
         else:
             return self.mink_sum(other, in_place=True)
 
+    def __and__(self,
+                other: Polytope | Subspace,  # TODO: Add affine subset
+                ) -> Self:
+        """Compute the intersection with another polytope, subspace, or affine subset. See method `Polytope.intersect()` for more details."""
+        return self.intersect(other, in_place=False)
+
+    def __iand__(self,
+                 other: Polytope | Subspace,  # TODO: Add affine subset
+                 ) -> Self:
+        """Compute the intersection with another polytope, subspace, or affine subset. See method `Polytope.intersect()` for more details."""
+        return self.intersect(other, in_place=True)
+
     def __pow__(self, other: Polytope | int) -> Self:
         """Compute the Cartesian product between two polytopes, or bewteen the polytope and itself `other` times. See method `Polytope.cart_prod()` for further documentation."""
-        if isinstance(other, Polytope):
-            raise NotImplementedError("Cartesian products between two polytopes is not yet implemented")
-        if isinstance(other, int):
-            return self.cart_prod(other, in_place=False)
-        raise TypeError(f"Cartisian product must be between two polytopes or an integer, recevied {type(other).__name__}")
+        return self.cart_prod(other, in_place=False)
 
     def __rpow__(self, other: Polytope) -> Self:
         """Compute the Cartesian product between two polytopes, or bewteen the polytope and itself `other` times. See method `Polytope.cart_prod()` for further documentation."""
-        if isinstance(other, Polytope):
-            raise NotImplementedError("Cartesian products between two polytopes is not yet implemented")
         if isinstance(other, int):
-            raise InvalidOperationError("Cartesian product `int` ** `poly` is not defined. Perhaps you meant to reverse the order of the operands?")
-        raise TypeError(f"Cartisian product must be between two polytopes or an integer, recevied {type(other).__name__}")
+            raise InvalidOperationError("Cartesian product `int` ** `poly` is not a valid operation. Perhaps you meant to reverse the order of the operands?")
+        return self.cart_prod(other, in_place=False)
 
     def __ipow__(self, other: Polytope) -> Self:
         """Compute the Cartesian product between two polytopes, or bewteen the polytope and itself `other` times. See method `Polytope.cart_prod()` for further documentation."""
-        if isinstance(other, Polytope):
-            raise NotImplementedError("Cartesian products between two polytopes is not yet implemented")
-        if isinstance(other, int):
-            return self.cart_prod(other, in_place=True)
-        raise TypeError(f"Cartisian product must be between two polytopes or an integer, recevied {type(other).__name__}")
+        return self.cart_prod(other, in_place=False)
 
     def __sub__(self, other: Polytope) -> Self:
         """Compute the Pontryagin difference between two polytopes. See method `Polytope.pont_diff()` for further documentation."""
@@ -1171,6 +1173,61 @@ class Polytope:
             obj._hrepr = (self.Ab.copy(), self.Ab_eq.copy())
         if self._chebcr is not None:
             obj._chebcr = (self.chebc.copy(), self.chebr)
+
+        return obj
+
+    # [untested/unverified]
+    def intersect(self,
+                  other: Polytope | Subspace,  # TODO: Add AffineSubset
+                  in_place: bool = True,
+                  ) -> Self:
+        """Compute the intersection with another polytope, subspace, or affine subset.
+        
+        Parameters
+        ----------
+        other : Polytope, Subspace, or AffineSubset
+            Object to perform the intersection with
+        in_place : bool, default=True
+            Whether to modify the object in place, or to return a modified copy
+
+        Returns
+        -------
+        poly : Polytope
+            The polytope resulting from the intersection
+
+        Raises
+        ------
+        TypeError
+            If `other` is not a polytope, subspace, or affine subset
+        DimensionError
+            If `other` has a different ambient dimension `n`
+        """
+        if not isinstance(other, (Polytope, Subspace)):
+            raise TypeError(f"Object `other` must be a polytope, subspace, or affine subset, received '{type(other).__name__}'")
+        if self.n != other.n:
+            raise DimensionError(f"Both objects must have the same ambient dimension, received self.n={self.n}, other.n={other.n}")
+
+        obj = self if in_place else self.copy()
+        match other:
+            case Polytope():
+                obj.hrepr = (np.vstack([obj.Ab, other.Ab]), np.vstack([obj.Ab_eq, other.Ab_eq]))
+            case Subspace():
+                raise NotImplementedError("Intersection with a subspace is currently not implemented")
+
+        obj._vrepr = None
+
+        obj._is_empty = True if (obj._is_empty or other._is_empty) else None
+        obj._is_degen = None  # FIXME: Private attribute should be removed
+        obj._is_bounded = True if (obj._is_bounded or other._is_bounded) else None
+        obj._is_full_dim = False if (not obj._is_full_dim or not other._is_full_dim) else None
+        obj._is_pointed = True if (obj._is_pointed or other._is_pointed) else None
+        obj._is_singleton = None
+
+        obj._dim = None
+        obj._vol = None
+        obj._diam = None
+        obj._width = None
+        obj._chebcr = None
 
         return obj
 
