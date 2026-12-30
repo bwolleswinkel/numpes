@@ -1100,6 +1100,7 @@ class Polytope:
         match other:
             case Polytope():
                 raise NotImplementedError("Cartesian product with another polytope is not yet implemented")
+            # TODO: Check to see if this remains minimal (or that minimalization step is required)
             case int():
                 d = other
                 if obj._hrepr is not None:
@@ -1715,6 +1716,7 @@ class Polytope:
             raise DimensionError(f"Vector `vec` should have size n={self.n}, received {vec.size=}")
 
         obj = self if in_place else self.copy()
+        # TODO: Check to see if this remains minimal (or that minimalization step is required)
         if obj._vrepr is not None:
             vrepr_new = (obj.verts + vec, obj.rays)
         else:
