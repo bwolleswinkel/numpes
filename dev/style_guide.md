@@ -30,6 +30,13 @@ We mostly follow the PEP 8 style guide (see https://peps.python.org/pep-0008/), 
                 - When the index itself is numeric, so `k_6` instead of `k_6`, or `k_i` (not `ki` or `k6`)
         - A hyphen `-` should not be replaced by a `_`, so `vrepr` instead of `v_repr`
 - Private methods/function `_<...>` should be at the bottom of a class/module.
+- The first letter of Exceptions should be capitalized, and if the exception is a single line, no period should end it (same as single-line docstrings). Multi-sentence exceptions should follow standard punctuation.
+
+| Use | Avoid | Reason |
+| --- | ----- | ------ |
+| `ValueError: Invalid argument provided` | `ValueError: invalid argument provided` | First letter after `:` should be capitalized |
+| `DimensionError: Dimensions should be smaller or equal to 3` | `DimensionError: Dimensions should be smaller or equal to 3.` | Single sentence should not be followed by a period (consistent with single-line docstring) |
+| `TypeError: Incorrect type provided. Please refer to the documentation for valid types.` | `TypeError: Incorrect type provided. Please refer to the documentation for valid types` | Multi-sentence exceptions should have a period after every sentence |
 
 ### Type hints
 
