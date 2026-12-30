@@ -700,7 +700,10 @@ class Polytope:
         return self.chebcr[1]
 
     @classmethod
-    def from_bounds(cls, lb: ArrayLike, ub: ArrayLike) -> Self:
+    def from_bounds(cls,
+                    lb: ArrayLike,
+                    ub: ArrayLike,
+                    ) -> Self:
         """Create a polytope from upper and lower bounds on each coordinate. See `pes.poly_from_bounds` for further documentation."""
         lower, upper = np.atleast_1d(lb), np.atleast_1d(ub)
         if lower.ndim != 1 or upper.ndim != 1 or lower.size != upper.size:
@@ -780,7 +783,9 @@ class Polytope:
         return polytope
 
     @classmethod
-    def from_point(cls, point: ArrayLike) -> Self:
+    def from_point(cls,
+                   point: ArrayLike,
+                   ) -> Self:
         """Create a singleton polytope containing the given point. See `pes.poly_from_point` for further documentation."""
         point = np.atleast_1d(point)
         if point.ndim != 1:
@@ -837,15 +842,11 @@ class Polytope:
         else:
             return self.mink_sum(other, in_place=True)
 
-    def __and__(self,
-                other: Polytope | Subspace,  # TODO: Add affine subset
-                ) -> Self:
+    def __and__(self, other: Polytope | Subspace) -> Self:  # TODO: Add affine subset
         """Compute the intersection with another polytope, subspace, or affine subset. See method `Polytope.intersect()` for more details."""
         return self.intersect(other, in_place=False)
 
-    def __iand__(self,
-                 other: Polytope | Subspace,  # TODO: Add affine subset
-                 ) -> Self:
+    def __iand__(self, other: Polytope | Subspace) -> Self:  # TODO: Add affine subset
         """Compute the intersection with another polytope, subspace, or affine subset. See method `Polytope.intersect()` for more details."""
         return self.intersect(other, in_place=True)
 
@@ -1444,6 +1445,7 @@ class Polytope:
         return obj
 
     # [untested/unverified]
+    # FIXME: Should I just call this `project` instead?
     def proj(self,
              onto: int | Sequence[int] | Subspace,  # TODO: Add AffineSubset
              keep_dims: bool = True,
@@ -1912,12 +1914,18 @@ def poly_empty(n: int) -> Polytope:
     return Polytope(n=n)
 
 
-def poly_from_verts(verts: ArrayLike, rays: Optional[ArrayLike] = None) -> Polytope:
+def poly_from_verts(verts: ArrayLike,
+                    rays: Optional[ArrayLike] = None,
+                    ) -> Polytope:
     """Wrapper function for `Polytope._init_vrepr` to create a polytope from vertices, and optionally rays"""
     return Polytope(verts=verts, rays=rays)
 
 
-def poly_from_ineq(A: ArrayLike, b: ArrayLike, A_eq: Optional[ArrayLike] = None, b_eq: Optional[ArrayLike] = None) -> Polytope:
+def poly_from_ineq(A: ArrayLike,
+                   b: ArrayLike,
+                   A_eq: Optional[ArrayLike] = None,
+                   b_eq: Optional[ArrayLike] = None,
+                   ) -> Polytope:
     """Wrapper function for `Polytope._init_hrepr` to create a polytope from inequalities, and optionally equalities"""
     return Polytope(A=A, b=b, A_eq=A_eq, b_eq=b_eq)
 
@@ -1959,7 +1967,9 @@ def poly_ambient(n: int) -> Polytope:
     return polytope
 
 
-def poly_from_bounds(lb: ArrayLike, ub: ArrayLike) -> Polytope:
+def poly_from_bounds(lb: ArrayLike,
+                     ub: ArrayLike,
+                     ) -> Polytope:
     """Create a polytope from upper and lower bounds on each coordinate.
 
     Parameters
