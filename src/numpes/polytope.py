@@ -696,7 +696,7 @@ class Polytope:
 
     @property
     def chebr(self) -> float:
-        """Chebyshev radius of the largest inscribed ball in the polytope. Returns NaN if the radius is not well-defined (e.g., for empty polytopes) and returns `np.inf` for unbounded polytopes."""
+        """Chebyshev radius of the largest inscribed ball in the polytope. Returns NaN if the radius is not well-defined (e.g., for empty polytopes) and can return `np.inf` for certain unbounded polytopes."""
         return self.chebcr[1]
 
     @classmethod
