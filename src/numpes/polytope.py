@@ -79,6 +79,7 @@ class Polytope:
         Compute the Minkowski sum of this polytope with another polytope.
     """
 
+    # TODO: Replace `ArrayLike` with `ArrayLike[float | int]`
     # pylint: disable=unused-argument
     @multipledispatch
     def __init__(self,
@@ -824,8 +825,7 @@ class Polytope:
     def __add__(self, other: Polytope | ArrayLike) -> Self:
         """Compute the Minkoswski sum between two polytopes, or between a subspace/affine subset. See method `Polytope.mink_sum()` for further documentation."""
         if not isinstance(other, Polytope):
-            other = np.atleast_1d(other)
-            raise NotImplementedError("Translation with a vector is not yet implemented.")
+            return self.translate(other, in_place=False)
         else:
             return self.mink_sum(other, in_place=False)
 
@@ -836,6 +836,30 @@ class Polytope:
             raise NotImplementedError("Translation with a vector is not yet implemented.")
         else:
             return self.mink_sum(other, in_place=True)
+
+    def __pow__(self, other: Polytope | int) -> Self:
+        """Compute the Cartesian product between two polytopes, or bewteen the polytope and itself `other` times. See method `Polytope.cart_prod()` for further documentation."""
+        if isinstance(other, Polytope):
+            raise NotImplementedError("Cartesian products between two polytopes is not yet implemented")
+        if isinstance(other, int):
+            return self.cart_prod(other, in_place=False)
+        raise TypeError(f"Cartisian product must be between two polytopes or an integer, recevied {type(other).__name__}")
+
+    def __rpow__(self, other: Polytope) -> Self:
+        """Compute the Cartesian product between two polytopes, or bewteen the polytope and itself `other` times. See method `Polytope.cart_prod()` for further documentation."""
+        if isinstance(other, Polytope):
+            raise NotImplementedError("Cartesian products between two polytopes is not yet implemented")
+        if isinstance(other, int):
+            raise InvalidOperationError("Cartesian product `int` ** `poly` is not defined. Perhaps you meant to reverse the order of the operands?")
+        raise TypeError(f"Cartisian product must be between two polytopes or an integer, recevied {type(other).__name__}")
+
+    def __ipow__(self, other: Polytope) -> Self:
+        """Compute the Cartesian product between two polytopes, or bewteen the polytope and itself `other` times. See method `Polytope.cart_prod()` for further documentation."""
+        if isinstance(other, Polytope):
+            raise NotImplementedError("Cartesian products between two polytopes is not yet implemented")
+        if isinstance(other, int):
+            return self.cart_prod(other, in_place=True)
+        raise TypeError(f"Cartisian product must be between two polytopes or an integer, recevied {type(other).__name__}")
 
     def __sub__(self, other: Polytope) -> Self:
         """Compute the Pontryagin difference between two polytopes. See method `Polytope.pont_diff()` for further documentation."""
@@ -1027,6 +1051,84 @@ class Polytope:
         comb += ("" if len(comb) == 0 else "\n") + str_repr
 
         return comb
+
+    # [untested/unverified]
+    def cart_prod(self,
+                  other: Polytope | int,
+                  in_place: bool = True,
+                  ) -> Self:
+        r"""Cartesian product between the polytope and another polytope, or between itself `other` times when provided as an integer.
+
+        Parameters
+        ----------
+        other : Polytope or int
+            Polytope with which to compute the Cartesian product. If an integer is provided, this is taken as the product with itself `other` times, and the resulting polytope will have dimension `n` * `other`.
+        in_place : bool, default=True
+            Whether to apply the Cartesian product in place, or to return a new polytope
+
+        Returns
+        -------
+        poly : Polytope
+            The polytope resulting from the Cartesian product
+        
+        Raises
+        ------
+        TypeError
+            If `other` is not a Polytope or an integer
+        ValueError
+            If `other` is an integer, but not striclty positive
+            
+        Examples
+        --------
+        >>> poly = pes.poly_from_bounds(-2, 5)
+        >>> poly_3d = poly ** 3
+        >>> print(poly_3d)
+        Polytope in R^3
+        [[ 1.  0.  0.]  |    [[5.]
+         [-1.  0.  0.]  |     [2.]
+         [ 0.  1.  0.]  |     [5.]
+         [ 0. -1.  0.]  |     [2.]
+         [ 0.  0.  1.]  x <=  [5.]
+         [ 0.  0. -1.]] |     [2.]]
+        """
+        if not isinstance(other, (Polytope, int)):
+            raise TypeError(f"Parameter `other` should be a polytope or integer, received {type(other).__name__}")
+        if isinstance(other, int) and other < 1:
+            raise ValueError(f"Parameter `other` should be a stricly positive integer, received {other}")
+
+        obj = self if in_place else self.copy()
+        match other:
+            case Polytope():
+                raise NotImplementedError("Cartesian product with another polytope is not yet implemented")
+            case int():
+                d = other
+                if obj._hrepr is not None:
+                    I_d = np.eye(d)
+                    A_new, b_new = np.kron(I_d, self.A), np.tile(self.b, d)
+                    A_eq_new, b_eq_new = np.kron(I_d, self.A_eq), np.tile(self.b_eq, d)
+                    hrepr_new = (np.column_stack([A_new, b_new]), np.column_stack([A_eq_new, b_eq_new]))
+                else: 
+                    hrepr_new = None
+                if obj._vrepr is not None:
+                    if obj.k > 0:
+                        idx = np.array(list(iterproduct(range(obj.k), repeat=d)), dtype=int)
+                        verts_new = obj.verts[idx].reshape(obj.k ** d, d * obj.n)
+                    else:
+                        verts_new = np.empty((0, d * obj.n))
+                    if obj.k_rays > 0:
+                        rays_new = np.kron(np.eye(d, dtype=obj.rays.dtype), obj.rays)
+                    else:
+                        rays_new = np.empty((0, d * obj.n))
+                    vrepr_new = (verts_new, rays_new)
+                else:
+                    vrepr_new = None
+                if vrepr_new is None and hrepr_new is None:
+                    raise InvalidRepresentationError("Polytope is not properly initialized with either "
+                                                     "V-representation or H-representation")
+                obj._vrepr = vrepr_new
+                obj._hrepr = hrepr_new
+
+        return obj
 
     # [untested/unverified]
     # pylint: disable=protected-access
@@ -1285,7 +1387,7 @@ class Polytope:
 
     # [untested/unverified]
     def proj(self,
-             other: int | Sequence[int] | Subspace,  # TODO: Add AffineSubset
+             onto: int | Sequence[int] | Subspace,  # TODO: Add AffineSubset
              keep_dims: bool = True,
              in_place: bool = True,
              ) -> Self:
@@ -1293,7 +1395,7 @@ class Polytope:
         
         Parameters
         ----------
-        other : int, Sequence of int, Subspace, or AffineSubset
+        onto : int, Sequence of int, Subspace, or AffineSubset
             Object to project the polytope onto. When an integer or sequence is provided, the elements refer to the index of the axis to project onto.
         keep_dims : bool, default=True
             Whether to keep the ambient dimension of the original polytope. If set to `False`, the polytope will be mapped to the dimension of the subspace its projected onto.
@@ -1308,44 +1410,44 @@ class Polytope:
         Raises
         ------
         TypeError
-            If `other` is not a sequence of integers (without duplicates), or not a subspace or affince subset
+            If `onto` is not a sequence of integers (without duplicates), or not a subspace or affince subset
         DimensionError
-            If `other` has a different ambient dimension `n`
+            If `onto` has a different ambient dimension `n`
         ValueError
             If one of the axis indices exceeds the number of axis `n`
 
         Notes
         -----
-        When `other` is a sequence, the order of the elements is preserved, meaning the axis can implicitly be reflected. For instance, `poly.proj([0, 1])` can yield a different polytope from  `poly.proj([1, 0])`.
+        When `onto` is a sequence, the order of the elements is preserved, meaning the axis can implicitly be reflected. For instance, `poly.proj([0, 1])` can yield a different polytope from  `poly.proj([1, 0])`.
         """
-        if isinstance(other, (int, tuple, list, range)):
-            other = as_list(other)
-            if any([not isinstance(elem, int) for elem in other]):
-                raise TypeError(f"Axes indices must be a sequence of integers, received {other}")
-            if max(other) >= self.n:
-                raise ValueError(f"Axes indices must be smaller then n={self.n}, received {other}")
-            if min(other) < -self.n:
-                raise ValueError(f"Negative axes indices must be no smaller then -n={-self.n}, received {other}")
-            if len(other := [elem % self.n for elem in other]) > len(set(elem % self.n for elem in other)):
-                raise ValueError(f"Axes indices must be unique, received {other} (converted modulo n={self.n})")
+        if isinstance(onto, (int, tuple, list, range)):
+            onto = as_list(onto)
+            if any([not isinstance(elem, int) for elem in onto]):
+                raise TypeError(f"Axes indices must be a sequence of integers, received {onto}")
+            if max(onto) >= self.n:
+                raise ValueError(f"Axes indices must be smaller then n={self.n}, received {onto}")
+            if min(onto) < -self.n:
+                raise ValueError(f"Negative axes indices must be no smaller then -n={-self.n}, received {onto}")
+            if len(onto := [elem % self.n for elem in onto]) > len(set(elem % self.n for elem in onto)):
+                raise ValueError(f"Axes indices must be unique, received {onto} (converted modulo n={self.n})")
         
         obj = self if in_place else self.copy()
-        match other:
+        match onto:
             case Subspace():
-                P = other.proj_mat()
+                P = onto.proj_mat()
                 if not keep_dims:
-                    P = np.linalg.pinv(other.basis).T @ P
+                    P = np.linalg.pinv(onto.basis).T @ P
                 obj.vrepr = (self.verts @ P.T, self.rays @ P.T)
             case tuple() | list() | range():
                 if keep_dims:
-                    mask = ~np.isin(range(self.n), other)
+                    mask = ~np.isin(range(self.n), onto)
                     obj.verts[:, mask] = 0
-                    obj.verts[:, other] = obj.verts[:, np.array(other)[np.argsort(other)]]
+                    obj.verts[:, onto] = obj.verts[:, np.array(onto)[np.argsort(onto)]]
                     obj.rays[:, mask] = 0
-                    obj.rays[:, other] = obj.rays[:, np.array(other)[np.argsort(other)]]
+                    obj.rays[:, onto] = obj.rays[:, np.array(onto)[np.argsort(onto)]]
                     obj.vrepr = (obj.verts, obj.rays)
                 else:
-                    obj.vrepr = (obj.verts[:, other], obj.rays[:, other])
+                    obj.vrepr = (obj.verts[:, onto], obj.rays[:, onto])
         obj._hrepr = None
 
         obj._is_empty = None
@@ -1565,6 +1667,72 @@ class Polytope:
 
         return ax
 
+    # [untested/unverified]
+    def translate(self,
+                  vec: ArrayLike[float | int],
+                  in_place: bool = True,
+                  ) -> Self:
+        r"""Translate the polytope by the vector `vec`. Note that this is equivelant to Minkowski addition with the singleton containing `vec`.
+
+        Parameters
+        ----------
+        vec : ArrayLike of float or int
+            Vector with which to translate the polytope with. The length of the vector needs to be equal to the dimension `n` of the polytope.
+        in_place : bool, default=True
+            Whether to apply the translation in place, or return a new polytope
+
+        Returns
+        -------
+        poly : Polytope
+            The polytope resulting from the translation
+        
+        Raises
+        ------
+        TypeError
+            If `vec` is not an arraylike
+        ValueError
+            If `vec` has more then one dimension
+        DimensionError
+            If `vec` is not of size `(n,)`
+            
+        Examples
+        --------
+        >>> poly = pes.poly([[0, 0],
+        ...                  [1, 0],
+        ...                  [0, 1]])
+        >>> _ = poly.translate([2, 2])
+        >>> print(poly)
+        Polytope in R^2
+             /[[2]  [[3]  [[2] \
+        conv \ [2]], [2]], [3]]/
+        """
+        vec = np.atleast_1d(vec_old := vec)
+        if vec.dtype.kind not in 'biuf':
+            raise TypeError(f"Vector `vec` should be a numerical arraylike, received '{vec_old}'")
+        if vec.ndim != 1:
+            raise ValueError(f"Vector `vec` should be a 1D vector, received {vec.shape=}")
+        if vec.size != self.n:
+            raise DimensionError(f"Vector `vec` should have size n={self.n}, received {vec.size=}")
+
+        obj = self if in_place else self.copy()
+        if obj._vrepr is not None:
+            vrepr_new = (obj.verts + vec, obj.rays)
+        else:
+            vrepr_new = None
+        if obj._hrepr is not None:
+            b_new = obj.b + obj.A @ vec
+            b_eq_new = obj.b_eq + obj.A_eq @ vec
+            hrepr_new = (np.column_stack([obj.A, b_new]), np.column_stack([obj.A_eq, b_eq_new]))
+        else:
+            hrepr_new = None
+        if vrepr_new is None and hrepr_new is None:
+             raise InvalidRepresentationError("Polytope is not properly initialized with either "
+                                              "V-representation or H-representation")
+        obj._vrepr = vrepr_new
+        obj._hrepr = hrepr_new
+
+        return obj
+
 
 @overload
 def poly(verts: ArrayLike,
@@ -1685,7 +1853,7 @@ def poly_empty(n: int) -> Polytope:
     return Polytope(n=n)
 
 
-def poly_from_verts(verts: ArrayLike, rays: Optional[ArrayLike]) -> Polytope:
+def poly_from_verts(verts: ArrayLike, rays: Optional[ArrayLike] = None) -> Polytope:
     """Wrapper function for `Polytope._init_vrepr` to create a polytope from vertices, and optionally rays"""
     return Polytope(verts=verts, rays=rays)
 
