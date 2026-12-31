@@ -204,7 +204,7 @@ class Subspace:
     def __repr__(self) -> str:
         """Return a representation of the subspace attributes"""
         attrs = ", ".join(f"{key}={value}" for key, value in repr_items(self))
-        return f"{self.__class__.__name__}({attrs})"
+        return f"{type(self).__name__}({attrs})"
 
     def __format__(self, format_spec: str) -> str:
         """Format the printed description of the subspace based on a format specifier"""
@@ -217,7 +217,7 @@ class Subspace:
             return repr(self)
         if which_debug == '#':
             attrs = ",\n    ".join(f"{key}={value}" for key, value in repr_items(self, compact_ndarray=True))
-            return f"{self.__class__.__name__}(\n    {attrs},\n)"
+            return f"{type(self).__name__}(\n    {attrs},\n)"
 
         comb = ""
         if which_debug == 'i':
@@ -343,7 +343,7 @@ class Subspace:
         >>> subs.plot()  # doctest: +SKIP
         .. image:: # FIXME
         """
-        ax, color = get_axes_color(ax, color, self.n, display_name=f"{self.__class__.__name__.lower()}")
+        ax, color = get_axes_color(ax, color, self.n, display_name=f"{type(self).__name__.lower()}")
 
         match self.dim:
             case 0:
@@ -435,7 +435,7 @@ class Subspace:
         >>> subs.plot_basis()  # doctest: +SKIP
         .. image:: # FIXME
         """
-        ax, color = get_axes_color(ax, color, self.n, display_name=f"{self.__class__.__name__.lower()}")
+        ax, color = get_axes_color(ax, color, self.n, display_name=f"{type(self).__name__.lower()}")
 
         for idx, basis_vector in enumerate(self):
             plot_vector(ax, basis_vector, color=color, label=label if idx == 0 else None)

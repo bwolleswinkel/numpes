@@ -1022,7 +1022,7 @@ class Polytope:
     def __repr__(self) -> str:
         """Return a representation of the polytopes attributes"""
         attrs = ", ".join(f"{key}={value}" for key, value in repr_items(self))
-        return f"{self.__class__.__name__}({attrs})"
+        return f"{type(self).__name__}({attrs})"
 
     def __format__(self, format_spec: str) -> str:
         """Format the printed description of the polytope based on a format specifier"""
@@ -1035,7 +1035,7 @@ class Polytope:
             return repr(self)
         if which_debug == '#':
             attrs = ",\n    ".join(f"{key}={value}" for key, value in repr_items(self, compact_ndarray=True))
-            return f"{self.__class__.__name__}(\n    {attrs},\n)"
+            return f"{type(self).__name__}(\n    {attrs},\n)"
 
         comb = ""
         if which_debug == 'i':
@@ -1612,7 +1612,7 @@ class Polytope:
         >>> poly.plot()  # doctest: +SKIP
         .. image:: # FIXME
         """
-        display_name = f"{self.__class__.__name__.lower()}"
+        display_name = f"{type(self).__name__.lower()}"
         if self.is_empty:
             # FIXME: Here I should probably display some sort of warning
             ax, _ = get_axes_color(ax, None, self.n, display_name=display_name)

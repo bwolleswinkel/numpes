@@ -369,7 +369,7 @@ class Ellipsoid:
     def __repr__(self) -> str:
         """Return a representation of the ellipsoid attributes"""
         attrs = ", ".join(f"{key}={value}" for key, value in repr_items(self))
-        return f"{self.__class__.__name__}({attrs})"
+        return f"{type(self).__name__}({attrs})"
 
     # [untested/unverified]
     def __format__(self, format_spec: str) -> str:
@@ -383,7 +383,7 @@ class Ellipsoid:
             return repr(self)
         if which_debug == '#':
             attrs = ",\n    ".join(f"{key}={value}" for key, value in repr_items(self, compact_ndarray=True))
-            return f"{self.__class__.__name__}(\n    {attrs},\n)"
+            return f"{type(self).__name__}(\n    {attrs},\n)"
 
         comb = ""
         if which_debug == 'i':
@@ -522,7 +522,7 @@ class Ellipsoid:
         >>> ellps.plot()  # doctest: +SKIP
         .. image:: # FIXME
         """
-        display_name = f"{self.__class__.__name__.lower()}"
+        display_name = f"{type(self).__name__.lower()}"
         match self.n:
             case 1:
                 ax, color = get_axes_color(ax, color, 1, display_name=display_name)
@@ -632,7 +632,7 @@ class Ellipsoid:
         >>> ellps.plot_radii()  # doctest: +SKIP
         .. image:: # FIXME
         """
-        ax, color = get_axes_color(ax, color, self.n, display_name=f"{self.__class__.__name__.lower()}")
+        ax, color = get_axes_color(ax, color, self.n, display_name=f"{type(self).__name__.lower()}")
 
         for idx, (vec, radius) in enumerate(zip(self.R.T, self.radii)):
             ax.plot(*(elem for elem in zip(self.c, self.c + (vec * radius))),
