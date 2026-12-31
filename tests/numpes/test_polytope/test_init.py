@@ -423,6 +423,44 @@ class TestInitAmbient:
 class TestInitFromBounds:
     """Tests for the `Polytope.from_bounds` classmethod"""
 
+    @pytest.mark.parametrize('ub', [
+        1,
+        [2],
+        [1, 2],
+        [0, 1, 2],
+        [0, 10, float('inf')],
+    ])
+    def test_parameterize_symmetric_box(self, ub: ArrayLike):
+        """Test the ellipsis syntax `...` to see if symmetric bounds are created"""
+        poly = pes.poly_from_bounds(..., ub)
+        ub = np.atleast_1d(ub)
+        finite = np.isfinite(ub)
+        assert np.min(poly.verts[:, finite], axis=0) == approx(-ub[finite])
+        assert np.max(poly.verts[:, finite], axis=0) == approx(ub[finite])
+
+    @pytest.mark.parametrize('lb, ub', [
+        ([], [1, 2]),
+        ([1, 2], []),
+        ([], []),
+    ])
+    def test_parameterize_empty_bounds(self, lb: ArrayLike, ub: ArrayLike):
+        """Test whether empty lists `[]` provide unbounded bounds"""
+        poly = pes.Polytope.from_bounds(lb, ub)
+        assert not poly.is_bounded, \
+            f"Polytope with empty array initializer `[]` should be unbounded, but received {poly.is_bounded=}"
+
+    @pytest.mark.parametrize('ub', [
+        -1,
+        [-1, -2],
+        [0, 1, -1],
+        [2, -float('inf')],
+    ])
+    def test_parameterize_symmetric_box_negative_upper_bound_value_error(self, ub: ArrayLike):
+        """Test whether providing any negative bound for `ub` with `lb` = `...` raises a value error"""
+        with pytest.raises(ValueError, match=re.escape(
+            f"Symmetric upper bounds must be non-negative, received {ub}")):
+            pes.poly_from_bounds(..., ub)
+
     @pytest.mark.parametrize('lb, ub', [
         (np.array([0]), np.array([1])),
         ([-2], [2]),

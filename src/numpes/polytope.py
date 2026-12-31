@@ -22,6 +22,7 @@ from __future__ import annotations
 
 from copy import copy
 from itertools import product as iterproduct
+from types import EllipsisType
 from typing import TYPE_CHECKING, cast, overload
 
 import numpy as np
@@ -706,7 +707,18 @@ class Polytope:
                     ) -> Self:
         """Create a polytope from upper and lower bounds on each coordinate. See `pes.poly_from_bounds` for further documentation."""
         lower, upper = np.atleast_1d(lb), np.atleast_1d(ub)
-        if lower.ndim != 1 or upper.ndim != 1 or lower.size != upper.size:
+        if lower.ndim != 1 or upper.ndim != 1:
+            raise ValueError(
+                f"Lower and upper bounds must be 1D arrays of the same size, but received "
+                f"lb={lower.shape}, ub={upper.shape}"
+            )
+        if lower.size == 0 and upper.size == 0:
+            lower, upper = np.array([-np.inf]), np.array([np.inf])
+        elif lower.size == 0:
+            lower = np.full(upper.shape, -np.inf)
+        elif upper.size == 0:
+            upper = np.full(lower.shape, np.inf)
+        elif lower.size != upper.size:
             raise ValueError(
                 f"Lower and upper bounds must be 1D arrays of the same size, but received "
                 f"lb={lower.shape}, ub={upper.shape}"
@@ -1967,17 +1979,17 @@ def poly_ambient(n: int) -> Polytope:
     return polytope
 
 
-def poly_from_bounds(lb: ArrayLike,
+def poly_from_bounds(lb: ArrayLike | EllipsisType,
                      ub: ArrayLike,
                      ) -> Polytope:
     """Create a polytope from upper and lower bounds on each coordinate.
 
     Parameters
     ----------
-    lb : ArrayLike
-        Lower bound of each coordinate. Use `-np.inf` or `float('-inf')` for an unbounded lower bound on a coordinate.
+    lb : ArrayLike or ...
+        Lower bound of each coordinate. Use `-np.inf` or `float('-inf')` for an unbounded lower bound on a coordinate. Pass an empty array `[]` to leave all lower bounds unbounded, or `...` to create symmetric bounds around zero derived from `ub`.
     ub : ArrayLike
-        Upper bound of each coordinate. Use `np.inf` or `float('inf')` for an unbounded upper bound on a coordinate.
+        Upper bound of each coordinate. Use `np.inf` or `float('inf')` for an unbounded upper bound on a coordinate. Pass an empty array `[]` to leave all upper bounds unbounded.
 
     Returns
     -------
@@ -1988,9 +2000,40 @@ def poly_from_bounds(lb: ArrayLike,
     Raises
     ------
     ValueError
-        If bounds are not 1-D arrays of equal length, contain NaN values,
-        or are otherwise malformed.
+        If bounds are not 1-D arrays of equal length, contain NaN values, are otherwise malformed, or if `...` is provided for `lb` and not all values of `ub` are non-negative.
+
+    Examples
+    --------
+    >>> poly = pes.poly_from_bounds([1, 2, -3], [2, 2, 0])
+    >>> print(poly)
+    Lower dimensional polytope in R^3
+    [[ 1.  0.  0.]  |    [[ 2.]
+     [ 0.  0.  1.]  |     [ 0.]
+     [-1.  0.  0.]  x <=  [-1.]
+     [ 0.  0. -1.]] |     [ 3.]],
+    and
+     [0. 1. 0.]  x ==  [2.] 
+
+    Create an unbounded polytope.
+    >>> poly = pes.poly_from_bounds([], [1, float('inf')])
+    >>> print(poly)
+    Unbounded polytope in R^2
+    [1. 0.] x <= [1.]
+
+    Create symmetric bounds around zero.
+    >>> poly = pes.poly_from_bounds(..., [1, 2])
+    >>> print(poly)
+    Polytope in R^2
+    [[ 1.  0.]  |    [[1.]
+     [ 0.  1.]  |     [2.]
+     [-1.  0.]  x <=  [1.]
+     [ 0. -1.]] |     [2.]]
     """
+    if lb is ...:
+        ub = np.atleast_1d(ub_received := ub)
+        if np.any(ub < 0):
+            raise ValueError(f"Symmetric upper bounds must be non-negative, received {ub_received}")
+        lb = -ub
     return Polytope.from_bounds(lb, ub)
 
 
