@@ -422,6 +422,7 @@ class TestInitAmbient:
 
 class TestInitFromBounds:
     """Tests for the `Polytope.from_bounds` classmethod"""
+    # FIXME: These tests mix `Polytope.from_bounds` and `pes.poly_from_bounds`, should not mix
 
     @pytest.mark.parametrize('ub', [
         1,
@@ -432,7 +433,7 @@ class TestInitFromBounds:
     ])
     def test_parameterize_symmetric_box(self, ub: ArrayLike):
         """Test the ellipsis syntax `...` to see if symmetric bounds are created"""
-        poly = pes.poly_from_bounds(..., ub)
+        poly = pes.Polytope.from_bounds(..., ub)
         ub = np.atleast_1d(ub)
         finite = np.isfinite(ub)
         assert np.min(poly.verts[:, finite], axis=0) == approx(-ub[finite])

@@ -702,10 +702,15 @@ class Polytope:
 
     @classmethod
     def from_bounds(cls,
-                    lb: ArrayLike,
+                    lb: ArrayLike | EllipsisType,
                     ub: ArrayLike,
                     ) -> Self:
         """Create a polytope from upper and lower bounds on each coordinate. See `pes.poly_from_bounds` for further documentation."""
+        if lb is ...:
+            ub = np.atleast_1d(ub_received := ub)
+            if np.any(ub < 0):
+                raise ValueError(f"Symmetric upper bounds must be non-negative, received {ub_received}")
+            lb = -ub
         lower, upper = np.atleast_1d(lb), np.atleast_1d(ub)
         if lower.ndim != 1 or upper.ndim != 1:
             raise ValueError(
@@ -2030,11 +2035,6 @@ def poly_from_bounds(lb: ArrayLike | EllipsisType,
      [-1.  0.]  x <=  [1.]
      [ 0. -1.]] |     [2.]]
     """
-    if lb is ...:
-        ub = np.atleast_1d(ub_received := ub)
-        if np.any(ub < 0):
-            raise ValueError(f"Symmetric upper bounds must be non-negative, received {ub_received}")
-        lb = -ub
     return Polytope.from_bounds(lb, ub)
 
 
