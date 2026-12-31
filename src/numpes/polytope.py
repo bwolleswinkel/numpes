@@ -963,6 +963,7 @@ class Polytope:
 
     # [untested/unverified]
     # pylint: disable=invalid-name
+    # FIXME: Instead of `Optional`, this should probably just tbe the same string default 'same'
     def _str_hrepr(self, to_dtype: Optional[Literal['float', 'int']] = None) -> str:
         """"Description of the polytope in H-represntation"""
         try:

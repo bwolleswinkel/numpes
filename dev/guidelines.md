@@ -30,13 +30,26 @@ We mostly follow the PEP 8 style guide (see https://peps.python.org/pep-0008/), 
                 - When the index itself is numeric, so `k_6` instead of `k_6`, or `k_i` (not `ki` or `k6`)
         - A hyphen `-` should not be replaced by a `_`, so `vrepr` instead of `v_repr`
 - Private methods/function `_<...>` should be at the bottom of a class/module.
-- The first letter of Exceptions should be capitalized, and if the exception is a single line, no period should end it (same as single-line docstrings). Multi-sentence exceptions should follow standard punctuation.
+- The first letter of Exceptions messages should be capitalized, and if the exception is a single line, no period should end it (same as single-line docstrings). Multi-sentence exceptions should follow standard punctuation.
 
 | Use | Avoid | Reason |
 | --- | ----- | ------ |
 | `ValueError: Invalid argument provided` | `ValueError: invalid argument provided` | First letter after `:` should be capitalized |
 | `DimensionError: Dimensions should be smaller or equal to 3` | `DimensionError: Dimensions should be smaller or equal to 3.` | Single sentence should not be followed by a period (consistent with single-line docstring) |
 | `TypeError: Incorrect type provided. Please refer to the documentation for valid types.` | `TypeError: Incorrect type provided. Please refer to the documentation for valid types` | Multi-sentence exceptions should have a period after every sentence |
+
+- The following three defaults/sentinels have the following meaning in this code base:
+    - Use `None` to signal that a value is "Not defined" (and therefore might use a 'fixed' default), meaning a. It was not provided by the user, or b. It has not been computed (yet)
+    - Use `...` to signal that a value is "Not specified" (and there its value needs to be derived from context)
+    - Use `[]` (specifically, any array-like of size `(0,)`) to signal that we mean an 'empty' array, of which the size we don't explicitly determine, but which should be derived from context
+
+| Use | Avoid | Reason |
+| --- | ----- | ------ |
+| `algo_options(rtol=None)` | ~ | To signal that the parameter `rtol` is not actually provided by the user, so `None` should be its default |
+| `pes.poly_from_bounds(..., [1, 2])` | ~ | The `lb` are derived from `ub` |
+| `pes.poly_from_bounds([], [1, 2])` | ~ | The `lb` are 'empty', meaning no lower bounds (-inf for all coordinates) |
+| `pes.poly(verts=[], rays=[[0, 1], [1, 2]])` | ~ | The `[]` signals that `verts` is empty, and later should be converted to an empty array of size `(0, 2)` |
+| `pes.poly(verts=[[0, 1], [1, 2]], n=None)` | ~ | The parameter `n` is not provided by the user, so `None` should be its default |
 
 ### Type hints
 
