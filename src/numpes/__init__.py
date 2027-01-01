@@ -55,7 +55,7 @@ from numpes._config import algo_options, display_options, get_config, reset_conf
 from numpes.convex_region import ConvexRegion
 from numpes.ellipsoid import Ellipsoid, ellps, ellps_empty, ellps_from_quad, ellps_from_radii
 from numpes.exceptions import ConversionError, DimensionError, InvalidCombinationOfArgumentsError, InvalidOperationError, InvalidRepresentationError, NumpesException
-from numpes.polytope import Polytope, poly, poly_ambient, poly_empty, poly_from_bounds, poly_from_ineq, poly_from_name, poly_from_point, poly_from_verts
+from numpes.polytope import Polytope, poly, poly_ambient, poly_empty, poly_from_bounds, poly_from_ineq, poly_from_name, poly_from_norm, poly_from_point, poly_from_verts
 from numpes.subspace import Subspace, subs
 
 try:

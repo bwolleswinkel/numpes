@@ -22,6 +22,7 @@ from __future__ import annotations
 
 from copy import copy
 from itertools import product as iterproduct
+from math import factorial
 from types import EllipsisType
 from typing import TYPE_CHECKING, cast, overload
 
@@ -798,6 +799,53 @@ class Polytope:
             polytope._chebcr = (chebc, chebr)
 
         return polytope
+
+    # untested/unverified
+    @classmethod
+    def from_norm(cls,
+                  n: int,
+                  bound: float,
+                  ord: Literal[1, 'inf'] = 1,
+                  ) -> Self:
+        """Create a polytope from a bound on a 1-norm or inf-norm. See `pes.poly_from_norm` for more details."""
+        if not isinstance(n, int):
+            raise TypeError(f"Ambient dimension `n` must be an integer, recevied {n}")
+        if n < 1:
+            raise ValueError(f"Ambient dimention `n` must be strictily positive, received {n}")
+        if bound < 0:
+            raise ValueError(f"Bound `bound` must be non-negative positive, received {bound}")
+
+        match ord:
+            case 1:
+                if bound == 0:
+                    return cls.from_point(np.zeros(n))
+
+                signs = np.array(list(iterproduct((-1, 1), repeat=n)))
+                verts = bound * np.vstack((np.eye(n), -np.eye(n)))
+                Ab = np.column_stack((signs, np.full(signs.shape[0], bound)))
+
+                with algo_options(on_property_assign='pass'):
+                    polytope = cls(verts)
+                polytope._hrepr = (Ab, np.empty((0, n + 1)))
+
+                polytope._is_empty = False
+                polytope._is_degen = False
+                polytope._is_bounded = True
+                polytope._is_full_dim = True
+                polytope._is_pointed = True
+                polytope._is_singleton = False
+
+                polytope._dim = n
+                polytope._vol = float((2 * bound) ** n / factorial(n))
+                polytope._diam = 2 * bound
+                polytope._width = 2 * bound / np.sqrt(n)
+                polytope._chebcr = (np.zeros(n), bound / np.sqrt(n))
+
+                return polytope
+            case 'inf' | np.inf:
+                return cls.from_bounds(..., [bound for _ in range(n)])
+            case _:
+                raise ValueError(f"Unknown norm order '{ord}', must be 1 or 'inf'")
 
     @classmethod
     def from_point(cls,
@@ -2036,6 +2084,55 @@ def poly_from_bounds(lb: ArrayLike | EllipsisType,
      [ 0. -1.]] |     [2.]]
     """
     return Polytope.from_bounds(lb, ub)
+
+
+# [untested/unverified]
+def poly_from_norm(n: int,
+                   bound: float,
+                   ord: Literal[1, 'inf'] = 1,
+                   ) -> Polytope:
+    """Create a polytope based on a 1-norm of inf-norm bound.
+
+    Parameters
+    ----------
+    n : int
+        Ambient dimension of the polytope
+    bound : float
+        Upper bound on the norm for the polytope
+    ord : 1 or 'inf', default=1
+        Which norm to use, where the 1-norm denotes the sum over the absolute values, and the inf-norm denotes the maximum over the absolute values
+
+    Returns
+    -------
+    poly : Polytope
+        A polytope with V- and H-representations set analytically
+
+    Raises
+    ------
+    ValueError
+        If bound is not non-negative, is NaN, is otherwise malformed, or is `ord` is not either 1 or `'inf'`
+
+    Examples
+    --------
+    >>> poly = pes.poly_from_norm(2, 2.5)
+    >>> print(poly)
+    Polytope in R^2
+    [[-1. -1.]  |    [[2.5]
+     [-1.  1.]  |     [2.5]
+     [ 1. -1.]  x <=  [2.5]
+     [ 1.  1.]] |     [2.5]]
+
+    >>> poly = pes.poly_from_norm(3, 10, 'inf')
+    >>> print(poly)
+    Polytope in R^3
+    [[ 1.  0.  0.]  |    [[10.]
+     [ 0.  1.  0.]  |     [10.]
+     [ 0.  0.  1.]  |     [10.]
+     [-1.  0.  0.]  |     [10.]
+     [ 0. -1.  0.]  x <=  [10.]
+     [ 0.  0. -1.]] |     [10.]]
+    """
+    return Polytope.from_norm(n, bound, ord)
 
 
 def poly_from_point(point: ArrayLike) -> Polytope:
